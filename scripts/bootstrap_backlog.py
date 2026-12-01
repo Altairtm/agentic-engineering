@@ -93,52 +93,53 @@ def render(epics: list[dict[str, Any]]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def gh(*args: str) -> str:
-    result = subprocess.run(["gh", *args], capture_output=True, text=True, check=True)
-    return result.stdout
+def api(path: str, method: str = "GET", payload: dict[str, Any] | None = None) -> Any:
+    """Call the GitHub REST API through `gh api` (REST only, no GraphQL)."""
+    args = ["gh", "api", "-X", method, path]
+    if payload is not None:
+        args += ["--input", "-"]
+    result = subprocess.run(
+        args,
+        input=json.dumps(payload) if payload is not None else None,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"gh api {method} {path} failed: {result.stdout}{result.stderr}")
+    return json.loads(result.stdout) if result.stdout.strip() else None
 
 
 def apply(epics: list[dict[str, Any]], repo: str) -> None:
-    existing_labels = {
-        lbl["name"] for lbl in json.loads(gh("label", "list", "-R", repo, "--json", "name"))
-    }
+    base = f"repos/{repo}"
+    existing_labels = {lbl["name"] for lbl in api(f"{base}/labels?per_page=100")}
     for name, (color, desc) in LABELS.items():
         if name not in existing_labels:
-            gh("label", "create", name, "-R", repo, "--color", color, "--description", desc)
+            api(f"{base}/labels", "POST", {"name": name, "color": color, "description": desc})
             print(f"label: {name}")
 
-    milestones = {
-        m["title"] for m in json.loads(gh("api", f"repos/{repo}/milestones?state=all&per_page=100"))
-    }
+    milestones = {m["title"]: m["number"] for m in api(f"{base}/milestones?state=all&per_page=100")}
     for title in dict.fromkeys(e["milestone"] for e in epics):
         if title not in milestones:
-            gh("api", f"repos/{repo}/milestones", "-f", f"title={title}")
+            milestones[title] = api(f"{base}/milestones", "POST", {"title": title})["number"]
             print(f"milestone: {title}")
 
-    issues = json.loads(
-        gh(
-            "issue",
-            "list",
-            "-R",
-            repo,
-            "--state",
-            "all",
-            "--limit",
-            "500",
-            "--json",
-            "number,title",
-        )
-    )
-    by_title: dict[str, int] = {i["title"]: i["number"] for i in issues}
+    by_title: dict[str, int] = {}
+    page = 1
+    while batch := api(f"{base}/issues?state=all&per_page=100&page={page}"):
+        by_title.update({i["title"]: i["number"] for i in batch if "pull_request" not in i})
+        page += 1
 
     def ensure(title: str, body: str, labels: list[str], milestone: str) -> int:
         if title in by_title:
             return by_title[title]
-        args = ["issue", "create", "-R", repo, "-t", title, "-b", body, "-m", milestone]
-        for label in labels:
-            args += ["-l", label]
-        url = gh(*args).strip()
-        number = int(url.rsplit("/", 1)[-1])
+        payload = {
+            "title": title,
+            "body": body,
+            "labels": labels,
+            "milestone": milestones[milestone],
+        }
+        number: int = api(f"{base}/issues", "POST", payload)["number"]
         by_title[title] = number
         print(f"issue #{number}: {title}")
         return number
@@ -153,13 +154,13 @@ def apply(epics: list[dict[str, Any]], repo: str) -> None:
             number = ensure(title, body, [f"size:{issue['size']}"], epic["milestone"])
             children.append((number, bool(issue.get("done"))))
             if issue.get("done"):
-                gh("issue", "close", str(number), "-R", repo, "-r", "completed")
+                api(f"{base}/issues/{number}", "PATCH", {"state": "closed"})
 
         tasks = "\n".join(f"- [{'x' if d else ' '}] #{n}" for n, d in children)
         epic_body = f"{epic['summary']}\n\n### Issues\n{tasks}"
         epic_title = f"[{epic['id']}] Epic: {epic['title']}"
         epic_number = ensure(epic_title, epic_body, ["epic"], epic["milestone"])
-        gh("issue", "edit", str(epic_number), "-R", repo, "-b", epic_body)
+        api(f"{base}/issues/{epic_number}", "PATCH", {"body": epic_body})
 
 
 def main() -> int:
