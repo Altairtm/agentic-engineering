@@ -1,0 +1,35 @@
+# agents.config.yml - the only file a host project needs to edit.
+# Copy it to the root of your project as agents.config.yml.
+version: 1
+
+project:
+  name: my-app
+  language: typescript
+  default_branch: main
+
+agents:
+  planner:  { enabled: true }
+  builder:  { enabled: true, max_issues_per_day: 3 }
+  reviewer: { enabled: true }
+  gardener: { enabled: false }
+
+# Layer 1-2: deterministic gates. Every PR must pass all required gates.
+gates:
+  - { name: lint,  run: "npm run lint" }
+  - { name: types, run: "npx tsc --noEmit" }
+  - { name: tests, run: "npm test" }
+
+# Layer 3: runtime verification that produces evidence for the reviewer.
+verification:
+  commands:
+    - { name: e2e, run: "npx playwright test", required: false }
+  evidence_dir: .agentic/evidence
+  feature_map: docs/feature-map.yml
+
+# Layer 4: prose. The last resort, never the first fix.
+prose:
+  agents_md: AGENTS.md
+
+merge:
+  auto_merge: false
+  require_label: "agent:auto-merge"
