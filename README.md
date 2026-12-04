@@ -52,10 +52,25 @@ flowchart LR
     G -- cambios --> D
     G -- aprueba --> H[👤 Humano decide el merge]
     G -. error repetido .-> I[🌱 Gardener]
-    I -. nueva regla .-> F
+    I -. propuesta .-> J[👤 Humano aprueba]
+    J -. error de código .-> F
+    J -. error de criterio .-> K[🧪 Evals]
 ```
 
 El humano siempre tiene la última palabra: los agentes **no fusionan nada** sin aprobación (a menos que tú lo actives explícitamente).
+
+📐 Diagrama completo y detalles en [Arquitectura](docs/architecture.md).
+
+## 🔌 Funciona con cualquier modelo de IA *(planeado)*
+
+No está atado a ningún proveedor. Cada agente puede usar un modelo distinto:
+
+| Tipo | Ejemplos |
+|---|---|
+| ☁️ Comerciales | Claude (Anthropic), OpenAI, OpenRouter, Groq |
+| 💻 Locales y de código abierto | Ollama, LM Studio, vLLM |
+
+Por ejemplo: un modelo potente para el **constructor**, que escribe código, y uno local y gratuito para el **revisor**. Cambiar de modelo solo requiere editar `agents.config.yml`, nunca el código.
 
 ## ⚙️ Cómo se adaptará a tu proyecto *(planeado)*
 
@@ -73,6 +88,13 @@ agents:
   builder: { max_issues_per_day: 3 }
 ```
 
+## 📚 Documentación
+
+- [Arquitectura](docs/architecture.md): la pirámide de confianza, los agentes, el flujo completo y dónde vive cada cosa.
+- [Configuración del repositorio](docs/repository-settings.md): cómo está protegida `main` y por qué.
+
+🔒 **`main` está protegida:** nada entra sin pasar por un PR con `lint`, `types` y `tests` en verde, y cada PR debe estar al día con `main`.
+
 ## 🗺️ Roadmap
 
 El avance se sigue en el tablero **[Agentic Engineering](https://github.com/users/Altairtm/projects/3)**.
@@ -81,7 +103,8 @@ El avance se sigue en el tablero **[Agentic Engineering](https://github.com/user
 |---|---|---|
 | **v0.1.0** | Fundación, núcleo en Python y los 4 agentes | 🚧 En curso |
 | **v0.2.0** | Reglas deterministas, verificación y GitHub Actions | ⏳ Pendiente |
-| **v1.0.0** | Plantillas, `agentic init` y lanzamiento | ⏳ Pendiente |
+| **v1.0.0** | Evals de agentes, plantillas, `agentic init` y lanzamiento | ⏳ Pendiente |
+| **v2.0.0** | Dashboard visual para quien no programa | ⏸️ En pausa |
 
 ## 🌱 Por qué existe este proyecto
 
@@ -95,7 +118,7 @@ La idea está inspirada en una charla sobre ingeniería con agentes que plantea 
 
 ## 📄 Licencia
 
-MIT *(se agrega en el issue #1)*.
+[MIT](LICENSE) © 2026 Juan Manuel ([@Altairtm](https://github.com/Altairtm))
 
 ## 👤 Autor
 

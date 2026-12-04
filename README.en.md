@@ -52,10 +52,25 @@ flowchart LR
     G -- changes --> D
     G -- approves --> H[👤 Human decides the merge]
     G -. recurring issue .-> I[🌱 Gardener]
-    I -. new rule .-> F
+    I -. proposal .-> J[👤 Human approves]
+    J -. code mistake .-> F
+    J -. judgment mistake .-> K[🧪 Evals]
 ```
 
 A human always has the final say: agents **never merge** without approval (unless you explicitly turn it on).
+
+📐 Full diagram and details in [Architecture](docs/architecture.md).
+
+## 🔌 Works with any AI model *(planned)*
+
+It's not tied to any provider. Each agent can use a different model:
+
+| Type | Examples |
+|---|---|
+| ☁️ Commercial | Claude (Anthropic), OpenAI, OpenRouter, Groq |
+| 💻 Local & open source | Ollama, LM Studio, vLLM |
+
+For example: a strong model for the **builder**, which writes code, and a free local one for the **reviewer**. Switching models only requires editing `agents.config.yml`, never the code.
 
 ## ⚙️ How it will adapt to your project *(planned)*
 
@@ -73,6 +88,13 @@ agents:
   builder: { max_issues_per_day: 3 }
 ```
 
+## 📚 Documentation
+
+- [Architecture](docs/architecture.md): the trust pyramid, the agents, the full flow and where everything lives.
+- [Repository settings](docs/repository-settings.md): how `main` is protected and why.
+
+🔒 **`main` is protected:** nothing gets in without a PR with `lint`, `types` and `tests` green, and every PR must be up to date with `main`.
+
 ## 🗺️ Roadmap
 
 Progress is tracked on the **[Agentic Engineering](https://github.com/users/Altairtm/projects/3)** board.
@@ -81,7 +103,8 @@ Progress is tracked on the **[Agentic Engineering](https://github.com/users/Alta
 |---|---|---|
 | **v0.1.0** | Foundations, Python core and the 4 agents | 🚧 In progress |
 | **v0.2.0** | Deterministic rules, verification and GitHub Actions | ⏳ Planned |
-| **v1.0.0** | Templates, `agentic init` and release | ⏳ Planned |
+| **v1.0.0** | Agent evals, templates, `agentic init` and release | ⏳ Planned |
+| **v2.0.0** | Visual dashboard for non-programmers | ⏸️ On hold |
 
 ## 🌱 Why this project exists
 
@@ -95,7 +118,7 @@ Contributions are welcome! Check the open issues on the [project board](https://
 
 ## 📄 License
 
-MIT *(added in issue #1)*.
+[MIT](LICENSE) © 2026 Juan Manuel ([@Altairtm](https://github.com/Altairtm))
 
 ## 👤 Author
 
