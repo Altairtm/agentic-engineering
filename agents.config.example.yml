@@ -1,0 +1,24 @@
+# agents.config.yml - the only file a project edits to adopt Agentic Engineering.
+# Copy this file to the root of your project as agents.config.yml.
+version: 1
+
+project:
+  name: my-app
+  language: python
+  default_branch: main
+
+agents:
+  planner:  { enabled: true }
+  builder:  { enabled: true, max_issues_per_day: 3 }
+  reviewer: { enabled: true }
+  gardener: { enabled: false }
+
+# Deterministic checks. Every pull request must pass all required gates.
+gates:
+  - { name: lint,  run: "ruff check ." }
+  - { name: types, run: "python -m mypy" }
+  - { name: tests, run: "pytest -q" }
+
+merge:
+  auto_merge: false
+  require_label: "agent:auto-merge"
